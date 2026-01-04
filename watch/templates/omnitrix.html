@@ -1,0 +1,289 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Omnitrix Dial</title>
+
+<style>
+:root {
+    --green: #9dff1a;
+    --dark-green: #3a6b0a;
+}
+
+/* PAGE */
+body {
+    margin: 0;
+    height: 100vh;
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* OMNITRIX */
+.omnitrix {
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2a2a2a 60%, #000 100%);
+    position: relative;
+    box-shadow: 0 0 40px black;
+}
+
+/* RIM */
+.rim {
+    position: absolute;
+    inset: 18px;
+    border-radius: 50%;
+    border: 10px solid #111;
+}
+
+/* RIM BUTTONS */
+.dial {
+    width: 36px;
+    height: 36px;
+    background: radial-gradient(circle, var(--green), var(--dark-green));
+    border-radius: 50%;
+    position: absolute;
+    box-shadow: 0 0 14px var(--green);
+    cursor: pointer;
+}
+
+.dial.top    { top: -18px; left: 50%; transform: translateX(-50%); }
+.dial.right  { right: -18px; top: 50%; transform: translateY(-50%); }
+.dial.bottom { bottom: -18px; left: 50%; transform: translateX(-50%); }
+.dial.left   { left: -18px; top: 50%; transform: translateY(-50%); }
+
+/* CORE */
+.core {
+    position: absolute;
+    inset: 80px;
+    border-radius: 50%;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: box-shadow 0.3s;
+}
+
+/* CORE GLOW + ROTATE */
+.core.glow {
+    box-shadow: 0 0 50px var(--green);
+    animation: spin 0.8s linear;
+}
+
+/* IMAGES */
+.core img {
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* OFF SYMBOL */
+#off-symbol {
+    width: 170px;
+    height: 170px;
+}
+
+/* DIAMOND (ON STATE) */
+.diamond {
+    width: 150px;
+    height: 150px;
+    background: var(--green);
+    transform: rotate(45deg);
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.omnitrix.on .diamond {
+    display: flex;
+}
+
+.omnitrix.on #off-symbol {
+    display: none;
+}
+
+/* ALIEN */
+#alien {
+    width: 115px;
+    height: 115px;
+    transform: rotate(-45deg);
+    filter: drop-shadow(0 0 10px black);
+}
+
+
+#musicToggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle, var(--green), var(--dark-green));
+    color: black;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 18px var(--green);
+    z-index: 1000;
+}
+
+#musicToggle:hover {
+    transform: scale(1.1);
+}
+
+#musicToggle:active {
+    transform: scale(0.95);
+}
+
+
+/* ROTATION */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="omnitrix" id="omnitrix">
+    <div class="rim">
+        <div class="dial top"></div>
+        <div class="dial right" id="next"></div>
+        <div class="dial bottom" id="power"></div>
+        <div class="dial left" id="prev"></div>
+    </div>
+
+    <div class="core" id="core">
+        <!-- OFF / DEFAULT -->
+        <img id="off-symbol" src="{% static 'images/omni.jpg' %}">
+
+        <!-- ON -->
+        <div class="diamond">
+            <img id="alien" src="{% static 'images/four_arms.png' %}">
+        </div>
+    </div>
+</div>
+
+<!-- AUDIO -->
+<audio id="dialSound" src="{% static 'sounds/omnitrix-ativado.mp3' %}"></audio>
+<audio id="coreSound" src="{% static 'sounds/omnitrix-transform.mp3' %}"></audio>
+
+
+<audio
+    id="bgMusic"
+    src="{% static 'sounds/ben_10.mp3' %}"
+    loop
+    autoplay
+    muted>
+</audio>
+
+<div class="dial right music-btn" id="musicBtn">▶</div>
+
+
+
+<script>
+
+const aliens = [
+    "four_arms.png",
+    "heat_blast.png",
+    "diamond_head.png",
+    "ghost_freak.png",
+    "grey_matter.png",
+    "rip_jaws.png",
+    "stink_fly.png",
+    "upgrade.png",
+    "wildmutt.png",
+    "wildvine.png"
+];
+
+let index = 0;
+let on = false;
+
+const omnitrix = document.getElementById("omnitrix");
+const alienImg = document.getElementById("alien");
+const core = document.getElementById("core");
+
+const powerBtn = document.getElementById("power");
+const nextBtn = document.getElementById("next");
+const prevBtn = document.getElementById("prev");
+
+const dialSound = document.getElementById("dialSound");
+const coreSound = document.getElementById("coreSound");
+
+const bgMusic = document.getElementById("bgMusic");
+bgMusic.volume = 0.3;
+
+const musicToggle = document.getElementById("musicBtn"); // match HTML ID
+
+/* POWER */
+powerBtn.addEventListener("click", () => {
+    dialSound.currentTime = 0;
+    dialSound.play();
+
+    on = !on;
+    omnitrix.classList.toggle("on", on);
+});
+
+/* NEXT */
+nextBtn.addEventListener("click", () => {
+    if (!on) return;
+    dialSound.currentTime = 0;
+    dialSound.play();
+    index = (index + 1) % aliens.length;
+    alienImg.src = "{% static 'images/' %}" + aliens[index];
+});
+
+/* PREVIOUS */
+prevBtn.addEventListener("click", () => {
+    if (!on) return;
+    dialSound.currentTime = 0;
+    dialSound.play();
+    index = (index - 1 + aliens.length) % aliens.length;
+    alienImg.src = "{% static 'images/' %}" + aliens[index];
+});
+
+/* CORE RESET */
+core.addEventListener("click", () => {
+    core.classList.add("glow");
+    coreSound.currentTime = 0;
+    coreSound.play();
+
+    setTimeout(() => {
+        core.classList.remove("glow");
+        on = false;
+        omnitrix.classList.remove("on");
+    }, 800);
+});
+
+/* MUSIC TOGGLE */
+musicToggle.addEventListener("click", () => {
+    if (bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+        musicToggle.textContent = "⏸";
+    } else {
+        bgMusic.pause();
+        musicToggle.textContent = "▶";
+    }
+});
+
+/* ENABLE SOUND ON FIRST INTERACTION */
+function enableSound() {
+    bgMusic.muted = false;
+    bgMusic.play().catch(() => {});
+    document.removeEventListener("click", enableSound);
+    document.removeEventListener("keydown", enableSound);
+}
+
+document.addEventListener("click", enableSound);
+document.addEventListener("keydown", enableSound);
+
+
+</script>
+
+</body>
+</html>
